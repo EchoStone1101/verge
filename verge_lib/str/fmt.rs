@@ -1,22 +1,51 @@
 //! Specifications and lemmas for formatting types into strings.
 //!
 //! ## `Display` and `Debug` support
-//! Currently, Verge provides support for a selection of primitive `Display` types by further specifying 
-//! their `to_string()` method. However, the `format!` macro and formatters remain external. 
-//! To implement formatting for types beyond the primitive ones, implement `ToString` manually.
-//! The `Debug` trait is also exposed, but the specification is left deliberately uninterpreted
-//! because of its volatile nature. The same is true for other `Display` types that aren't included 
-//! below. 
 //!
-//! That is, Verge allows for:
+//! Currently. `vstd::std_specs::fmt` provides callability specifications for Rust's 
+//! `format!` and `format_args!` macros.
+//!
+//! However, there remain gaps for fully specifying the results of the formatting operation:
+//! - Specifying the formatting traits (e.g., `Display`, `Binary`) relies on 
+//!   modeling `fmt::Formatter` and its methods, which are not done yet
+//! - Specifying the format string relies on modeling `fmt::Arguments` and parsing 
+//!   at verification time, which does not have a simple solution right now
+//!
+//! As a result, all standard format traits and methods/macros are under-specified 
+//! w.r.t. to the result. That is, Verus recognizes:
+//! ```rust
+//! format!("{}, {:?}", 42i8, vec![32u16]);
+//! ```
+//! but it is currently not possible to prove anything about the results, even the most 
+//! obvious facts like `format!("abc")@ == "abc"@`. Further, it is impossible to implement 
+//! formatting traits on custom types without using external code.
+//! 
+//! Until the aforementioned gaps are somehow closed, Verge's formatting specs remain 
+//! distinctively useful for reasoning about the formatting results and also verifying
+//! custom format implementation.
+//! It is advised that users stick to Verge's `fmt` specs until further progress in vstd.
+//! 
+//! In summary, here are the current YES-and-NOs regarding the formatting operation:
+//! **YES**:
 //! - using `#[derive(Debug)]` to introduce new `Debug` types
-//! - formatting `Debug` types (via the `debug_format()` function in Verge), where the result
-//!   is left uninterpreted
-//! - implementing `ToString` for custom types
-//! - formatting `Display` types (by calling `to_string()`), where the result 
+//! - (vstd) formatting built-in values with `format!`, or custom `Debug`/`Display` values after adding
+//!   the corresponding vstd formatting `SpecImpl` (though the resulting text is left uninterpreted)
+//! - (Verge) formatting `Display` values (by calling `to_string()`), where the result 
 //!   is fully interpreted for a selection of types (via `to_string_from_display_ensures()`); 
 //!   `Display` types not in that list can still be formatted, but the result 
 //!   (`to_string_from_display_ensures`) is left uninterpreted
+//! - (Verge) implementing `ToString` for custom types, without using `#[verifier::external_body]`; 
+//!   the resulting text is also fully interpreted by `ToStringSpecImpl`
+//! **NO**:
+//! - Implementing `Debug`, `Display`, or other formatting traits manually without 
+//!   `#[verifier::external_body]`
+//! - Reasoning about the result of `format!`, `format_args!`, or `alloc::fmt::format`
+//! - Specifically, bridging between vstd and Verge specs, e.g., 
+//!   `assert(format!({:?}, v)@ == debug_format(v)@)`
+//! - Reasoning about the result of `to_string()` on types that has a blanket `ToString` 
+//!   implementation from `Display`, but not in Verge's modeled list of types;
+//!   this can include a few minor types from `std` or types from third-party crates 
+
 use super::*;
 use crate::str::chars::CHAR_ZERO;
 use std::fmt::{Display, Debug};
@@ -33,7 +62,7 @@ verus! {
 /// Implement `ToStringSpecImpl` for custom `ToString` types to define the
 /// postcondition of `to_string()`. This complements vstd's blanket
 /// `Display`-based spec and supports manual `ToString` impls that do not go
-/// through `Display`.
+/// through `Display`. 
 #[verifier::external_trait_specification]
 #[verifier::external_trait_extension(ToStringSpec via ToStringSpecImpl)]
 pub trait ExToString {

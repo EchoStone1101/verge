@@ -118,3 +118,91 @@ theorem statement, invariant, assumption, external body, or mathematical model w
 weakened or changed. No `admit`, new trusted axiom, or verification bypass was added.
 The isolated branch is ready for review; integration and synchronization of the
 approved payload into `verus-release/` remain intentionally out of scope.
+
+## Follow-up Audit: Formatting and `Spec`/`SpecImpl` Support
+
+**Audit date**: 2026-09-23
+
+### `vstd::std_specs::fmt`
+
+The candidate's `vstd/std_specs/fmt.rs` models the compiler's formatting-argument
+plumbing rather than the text produced by formatting. It supplies external trait
+extensions for the nine Rust formatting traits: `Binary`, `Debug`, `Display`,
+`LowerExp`, `LowerHex`, `Octal`, `Pointer`, `UpperExp`, and `UpperHex`. Each extension
+adds a `fmt_req` predicate, and the hidden `rt::Argument::new_*` specifications require
+that predicate for every possible `Formatter`. The module also supplies the compiler
+stand-ins for `Arguments` and `Argument`, `format_args!` construction, and
+`alloc::fmt::format`.
+
+The user-facing behavior was checked with candidate-binary playground probes:
+
+- `playground/fmt_builtin.rs` verifies `format!` for `Display`, `Debug`, binary,
+  hexadecimal, octal, exponent, pointer, width, and zero-padding formatting on
+  primitive values and references.
+- A transient `format_args!` probe also verifies successfully when its `Arguments`
+  value is passed to `std::fmt::format`.
+- `playground/fmt_custom_derive.rs` intentionally fails: `#[derive(Debug)]` gives a
+  custom type Rust's `Debug` implementation but does not provide the vstd
+  `DebugSpecImpl` client, so `format!("{:?}", value)` cannot discharge `fmt_req`.
+- `playground/fmt_custom_debug_spec.rs` verifies after adding a manual
+  `DebugSpecImpl` with a `fmt_req` definition.
+- `playground/fmt_custom_spec.rs` verifies a custom `Display` implementation after
+  adding `DisplaySpecImpl`; its formatting body is marked `external_body` because
+  ordinary formatter-writing operations are not otherwise specified by vstd.
+- A transient negative probe confirms that `format!("{}", 42u32)` does not prove the
+  resulting string equals `"42"`: `alloc::fmt::format` has no output postcondition and
+  the resulting `String` view remains opaque.
+
+Therefore `format!` is usable in verified code for built-ins, and for custom types
+once the relevant `SpecImpl` client establishes the `fmt_req` obligation. It is not
+an exact string-formatting model: neither built-in nor custom formatting currently
+gives Verus the resulting characters. Standard derive macros do not synthesize the
+required formatting `SpecImpl` client. The `vstd::std_specs::fmt` namespace is also
+distinct from Verge's `verge::str::fmt`; the two modules are complementary rather
+than competing replacements.
+
+### Exhaustive `Spec`/`SpecImpl` inventory
+
+The candidate source contains 47 `external_trait_extension` pairs, including pairs
+introduced through the operator and formatting macros:
+
+| Area | `Spec`/`SpecImpl` pairs |
+| --- | --- |
+| Comparison | `PartialEq`, `PartialOrd`, `Ord` |
+| Conversion | `From`, `Into`, `TryFrom`, `TryInto` |
+| Indexing | `Index`, `SliceIndex` |
+| Iteration | `Iterator`, `DoubleEndedIterator`, `ExactSizeIterator`, `FromIterator`, `Step` |
+| Formatting | `Binary`, `Debug`, `Display`, `LowerExp`, `LowerHex`, `Octal`, `Pointer`, `UpperExp`, `UpperHex` |
+| Operators | `Neg`, `Not`, `Add`, `AddAssign`, `Sub`, `SubAssign`, `Mul`, `MulAssign`, `Div`, `DivAssign`, `Rem`, `RemAssign`, `BitAnd`, `BitAndAssign`, `BitOr`, `BitOrAssign`, `BitXor`, `BitXorAssign`, `Shl`, `ShlAssign`, `Shr`, `ShrAssign` |
+| Range and numeric support | `RangeBounds`, `ZeroablePrimitive` |
+
+The corresponding client implementations cover primitive arithmetic and conversions,
+references, tuples, arrays, slices, `Option`, `Vec`, `VecDeque`, `NonZero`, strings,
+standard iterator adapters and containers, ranges, and slice/indexing forms. The
+operator source uses macro-generated implementations for the integer families and
+keeps floating-point operation results uninterpreted where Rust does not promise
+determinism. The formatting pairs define the extension traits but intentionally have
+no vstd concrete `SpecImpl` clients; their built-in support comes from the
+`fmt_req_all` axioms for primitive types, `str`, `String`, and references.
+
+The audit also separated external trait specifications that do **not** use the
+`Spec`/`SpecImpl` extension pattern, including `Clone`, `Copy`, `Default`, `Deref`,
+`DerefMut`, `IndexMut`, `IntoIterator`, `Hash`, `Hasher`, `BuildHasher`, `Future`,
+function traits, allocator/marker traits, and the float-cast interface. The internal
+`ContainsSpec` range model is likewise not an external trait extension.
+
+### Verge shadowing result
+
+Verge adds two distinct extension pairs, `ToStringSpec`/`ToStringSpecImpl` and
+`FromStrSpec`/`FromStrSpecImpl`. Verge also consumes vstd's `IteratorSpecImpl`,
+`DoubleEndedIteratorSpecImpl`, `PartialEqSpecImpl`, `PartialOrdSpecImpl`, and
+`OrdSpecImpl`, but its implementations target Verge-owned iterator wrapper types or
+user-defined types generated by the Verge derive macros. The candidate vstd clients
+target standard-library types and standard containers/adapters; no concrete client
+target overlaps were found. The full previously reported Verge, macro, and runtime
+suites remain green.
+
+The audit therefore found no trait-model shadowing to remove. Verge's exact
+`ToString` character models and deliberately uninterpreted `debug_format` result
+remain necessary because the new vstd formatter support proves argument admissibility,
+not formatted output.

@@ -1,8 +1,5 @@
-# Weekly Verus Update Goal Prompt
+# Weekly Verus Update
 
-Use the following prompt for a scheduled weekly Verus dependency-maintenance task.
-
-```text
 Goal: Check for the newest stable Verus release and, when it is newer than the release currently
 used by Verge, complete a proof-safe upgrade in an isolated worktree. Keep Verge's specifications
 semantically faithful, fully verify the workspace, and leave a reviewable branch and migration
@@ -66,12 +63,22 @@ Upstream change analysis and migration:
    directly. Look for compiler and language changes, standard-library specification changes,
    changed contracts or triggers, removed or renamed APIs, dependency changes, and toolchain
    requirements.
-8. Compare Verge's specifications with the candidate `vstd` sources and documentation. Identify
-   Verge helpers, wrappers, assumptions, and models that are now supplied authoritatively upstream.
+8. Extensively review and compare Verge's specifications with the candidate `vstd` sources and documentation.
+   Identify Verge helpers, wrappers (`#[verifier::external_body]` and extension traits), assumptions (`assume_specification`), and models (trait modeling, etc.) that are now supplied authoritatively upstream.
    After checking all in-repository callers, remove redundant shadowing APIs when appropriate.
+   Evaluate the shadowing from a semantic perspective - does `vstd` now provide the same level of functionality as Verge? - rather than comparing the API signatures only.
    When upstream provides a complete transparent/open specification for behavior that Verge
    previously modeled abstractly, prefer the upstream model and preserve or add focused proofs
    showing the intended behavior.
+   As a mandatory sub-audit, enumerate every `#[verifier::external_trait_extension(Spec via SpecImpl)]`
+   pair in candidate `vstd`, including pairs introduced through macros and every concrete
+   `SpecImpl` client. Compare those pairs and client targets against Verge's extension traits,
+   `SpecImpl` implementations, `assume_specification` entries, and wrapper models; distinguish
+   shared intentional extension points from genuine semantic shadowing. For new standard-library
+   specifications such as `vstd::std_specs::fmt`, run focused playground probes covering the
+   supported trait variants, `format!`/`format_args!`, custom `Display`/`Debug` implementations,
+   derive macros, preconditions, and whether the resulting value has an executable or mathematical
+   output specification. Record the evidence and any remaining gaps in the changelog.
 9. Treat every removed or changed public Verge API as an intentional migration decision: update
    callers, tests, API documentation, and the changelog rather than leaving stale declarations.
 10. Write `docs/changelogs/verus-<new-version>.md` with the release metadata, important upstream
@@ -140,8 +147,9 @@ Success criteria:
 - `verge_lib`, `verge_macros`, and `verge_tests` pass their required verification, build, and
   runtime checks.
 - Upstream-supported specifications are used instead of stale shadowing models where appropriate.
+- Every update includes an exhaustive `Spec`/`SpecImpl` and standard-formatting shadowing audit,
+  with focused playground evidence for newly added trait specifications.
 - Compatibility changes preserve proof semantics, except for explicitly permitted removal of APIs
   superseded by upstream support.
 - The isolated branch contains a clear changelog, current documentation, and enough evidence for
   human review; any semantic blocker is documented rather than hidden.
-```

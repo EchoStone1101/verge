@@ -97,6 +97,10 @@ fn test_custom_to_string_spec_and_exec_behavior() {
     test!(CustomToken { shout: true }.to_string().len() == 2usize);
 }
 
+fn test_vstd_format_macro_callability() {
+    let _formatted = format!("{} {:x}", 42u32, 15u32);
+}
+
 fn test_debug_format_callability_and_uninterpreted_spec() {
     let token = DebugToken { value: true };
     let s = debug_format(&token);
