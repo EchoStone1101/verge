@@ -35,17 +35,6 @@ pub uninterp spec fn is_non_ascii_uppercase(this: char) -> bool;
 ```
 
 
-### `is_non_ascii_whitespace`
-
-Whether `this` is a non-ASCII character with Unicode's `White_Space` property.
-
-```rust
-pub open spec fn is_non_ascii_whitespace(this: char) -> bool {
-    !this.is_ascii() && vstd::std_specs::char::is_white_space(this)
-    }
-```
-
-
 ### `is_non_ascii_control`
 
 ```rust
@@ -57,6 +46,15 @@ pub uninterp spec fn is_non_ascii_control(this: char) -> bool;
 
 ```rust
 pub uninterp spec fn is_non_ascii_numeric(this: char) -> bool;
+```
+
+
+### `is_non_ascii_whitespace`
+
+```rust
+pub open spec fn is_non_ascii_whitespace(this: char) -> bool {
+    !this.is_ascii() && vstd::std_specs::char::is_white_space(this)
+    }
 ```
 
 

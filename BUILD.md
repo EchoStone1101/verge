@@ -1,6 +1,6 @@
 # Build and Verification
 
-The current Verus binary is bundled locally at `verus-release-latest/verus` (not git-tracked). The installed version is recorded in `verus-release-latest/version.txt`.
+The current Verus binary is bundled locally at `verus-release-latest/verus` (not git-tracked). The installed release metadata is recorded in `verus-release-latest/version.json`; the bundled release archive may not include the source crate directories, so the matching `vstd` and Verus support crates must be installed from the same tagged Verus source revision.
 
 ## Verify Before Commits
 
@@ -32,6 +32,11 @@ manifest updates, API migrations, proof-compatible source changes, and removal o
 that have moved upstream. Use the agent workflow in
 `docs/internal/VERUS_UPDATE_PROMPT.md`, always in a separate worktree and branch. During the
 upgrade, populate `verus-release-latest/` and leave `verus-release/` untouched.
+
+The default candidate resource limit is usually sufficient for the library. If a
+downstream executable proof crosses the limit after a Verus upgrade, prefer a
+narrow `#[verifier::rlimit(n)]` annotation on that test function over raising the
+workspace-wide limit; record the reason in the release changelog.
 
 ## API Documentation
 

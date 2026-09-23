@@ -94,6 +94,7 @@ fn test_utf8() {
 
 /// Migrated from Rust core/std ASCII trim examples and core ASCII whitespace coverage.
 /// Port status: partial; full upstream semantics were attempted, with unsupported exact cases deferred via `ISSUE TODO(Verge):` notes below.
+#[verifier::rlimit(20)]
 fn test_trim_ascii() {
     broadcast use group_str_axioms;
 
@@ -373,6 +374,7 @@ fn test_from_utf8_verified() {
 /// Fresh downstream indexing and mutable-slice access smoke test for `str::get` / `get_mut`.
 /// It is not a direct Rust core/std migration; it checks callability and the expected `Some` results on a long ASCII string.
 #[verifier::spinoff_prover]
+#[verifier::rlimit(20)]
 fn test_str_get(s: &mut str)
     requires
         s@.is_ascii(),

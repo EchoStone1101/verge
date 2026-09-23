@@ -120,6 +120,12 @@ If a reasonable test does not verify, first apply the standard Verus checklist
 locally: add direct assertions, reveal only relevant opaque specs, check triggers,
 reduce the case, and profile if the proof appears to hang or hit rlimit unexpectedly.
 
+When a Verus release increases the solver cost of an otherwise unchanged executable
+proof, use a narrow `#[verifier::rlimit(n)]` annotation on that function only after
+confirming the proof passes with the corresponding command-line `--rlimit n`. Do
+not weaken the proof or raise the workspace-wide default merely to hide a local
+resource regression.
+
 When a problem appears to be a Verge API/spec/proof-support issue:
 
 - Leave the attempted test in place, commented out.
