@@ -48,9 +48,11 @@
 
 use super::*;
 use crate::str::chars::CHAR_ZERO;
-use std::fmt::{Display, Debug};
-use std::string::ToString;
-use std::rc::Rc;
+use alloc::format;
+use alloc::boxed::Box;
+use alloc::rc::Rc;
+use alloc::string::{String, ToString};
+use core::fmt::{Debug, Display};
 
 /// This function defines the result of displaying `T` as a string.
 pub use vstd::string::to_string_from_display_ensures;
@@ -154,7 +156,7 @@ pub broadcast axiom fn lemma_rc_to_string<T: Display + ?Sized>(t: &Rc<T>, s: Str
 ;
 
 /// Helper trait for integer types that can be casted into `int` via `as`.
-pub trait AsInt: vstd::prelude::Integer + std::fmt::Display {
+pub trait AsInt: vstd::prelude::Integer + core::fmt::Display {
     spec fn as_int(&self) -> int;
 }
 

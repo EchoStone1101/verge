@@ -23,7 +23,9 @@ pub use gcd::{
     lemma_gcd_common_factor, lemma_lcm_is_factor,
 };
 
-pub use totient::{totient, totients};
+pub use totient::totient;
+#[cfg(feature = "alloc")]
+pub use totient::totients;
 
 verus! {
 

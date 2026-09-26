@@ -12,7 +12,7 @@
 //! is a file system error (incomplete error semantics)".
 
 use vstd::prelude::*;
-use std::fmt::{Display, Debug};
+use core::fmt::{Debug, Display};
 
 verus! {
 

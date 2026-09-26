@@ -3,7 +3,7 @@
 use super::*;
 use core::alloc::Allocator;
 use core::cmp::{Eq, Ord, Ordering, PartialEq, PartialOrd};
-use std::collections::VecDeque;
+use alloc::collections::VecDeque;
 use vstd::std_specs::cmp::*;
 
 verus! {

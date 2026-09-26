@@ -22,7 +22,7 @@ use vstd::std_specs::iter::*;
 use vstd::relations::sorted_by;
 pub use paste::paste;
 
-use std::cmp::Ordering;
+use core::cmp::Ordering;
 
 verus! {
 
@@ -356,7 +356,7 @@ pub fn iter_nth<I: Iterator>(iter: &mut I, n: usize) -> (ret: Option<I::Item>)
 /// contructed via `Iterator::step_by()`.
 impl_iterator_method!(
     #[verifier::accept_recursive_types(I)]
-    [ std::iter::StepBy[I] as VergeStepBy[Self] where I: Iterator + Sized ]
+    [ core::iter::StepBy[I] as VergeStepBy[Self] where I: Iterator + Sized ]
     [ step_by_iter via step_by ]
     (self, step: usize) requires(step > 0,) -> |iter| {
         iter.seq() == Seq::<Self::Item>::new(
@@ -371,7 +371,7 @@ impl_iterator_method!(
 impl_iterator_method!(
     #[verifier::accept_recursive_types(I)]
     #[verifier::accept_recursive_types(U)]
-    [ std::iter::Chain[I, U] as VergeChain[Self, U]
+    [ core::iter::Chain[I, U] as VergeChain[Self, U]
         where
             I: Iterator + Sized,
             U: Iterator<Item = I::Item> + Sized,
@@ -390,7 +390,7 @@ impl_iterator_method!(
 /// constructed via `Iterator::enumerate_iter()`.
 impl_iterator_method!(
     #[verifier::accept_recursive_types(I)]
-    [ std::iter::Enumerate[I] as VergeEnumerate[Self] where I: Iterator + Sized ]
+    [ core::iter::Enumerate[I] as VergeEnumerate[Self] where I: Iterator + Sized ]
     [ enumerate_iter via enumerate ]
     (self) -> |iter| {
         iter.seq() == self.remaining().map(|i: int, item: Self::Item| (i as usize, item))
@@ -402,7 +402,7 @@ impl_iterator_method!(
 impl_iterator_method!(
     #[verifier::accept_recursive_types(I)]
     #[verifier::accept_recursive_types(P)]
-    [ std::iter::SkipWhile[I, P] as VergeSkipWhile[Self, P]
+    [ core::iter::SkipWhile[I, P] as VergeSkipWhile[Self, P]
         where
             I: Iterator + Sized,
             P: FnMut(&I::Item) -> bool,
@@ -423,7 +423,7 @@ impl_iterator_method!(
 impl_iterator_method!(
     #[verifier::accept_recursive_types(I)]
     #[verifier::accept_recursive_types(P)]
-    [ std::iter::TakeWhile[I, P] as VergeTakeWhile[Self, P]
+    [ core::iter::TakeWhile[I, P] as VergeTakeWhile[Self, P]
         where
             I: Iterator + Sized,
             P: FnMut(&I::Item) -> bool,
@@ -444,7 +444,7 @@ impl_iterator_method!(
 impl_iterator_method!(
     #[verifier::accept_recursive_types(I)]
     #[verifier::accept_recursive_types(T)]
-    [ std::iter::Copied[I] as VergeCopied[Self, T] :: Item ['a; T] = T
+    [ core::iter::Copied[I] as VergeCopied[Self, T] :: Item ['a; T] = T
         where
             I: Iterator<Item = &'a T> + Sized,
             T: CopyVerified + 'a,
@@ -462,7 +462,7 @@ impl_iterator_method!(
 impl_iterator_method!(
     #[verifier::accept_recursive_types(I)]
     #[verifier::accept_recursive_types(T)]
-    [ std::iter::Cloned[I] as VergeCloned[Self, T] :: Item ['a; T] = T
+    [ core::iter::Cloned[I] as VergeCloned[Self, T] :: Item ['a; T] = T
         where
             I: Iterator<Item = &'a T> + Sized,
             T: Clone + 'a,

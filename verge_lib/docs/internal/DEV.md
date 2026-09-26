@@ -1,11 +1,16 @@
 # Verge Developer Reference
 
-**Verge** is a verified Rust library that extends `vstd` (the Verus standard library) with specifications for more of Rust's standard library API. It adds only *specification*, not *implementation* — wrapping existing `std` functions with Verus-checkable pre/postconditions. It is Unix-only by design.
+**Verge** is a verified Rust library that extends `vstd` (the Verus standard library) with specifications for more of Rust's standard library API. It adds only *specification*, not *implementation* — wrapping existing Rust library functions with Verus-checkable pre/postconditions. It is Unix-only by design when its `std` feature is enabled.
 
 The workspace has three crates:
 - **`verge_lib/`** — the main library (`verge_lib/verge.rs` is the root)
 - **`verge_macros/`** — procedural macros for verified derives, `hash_key`/`hash_key_with_clone`, and reserved function-contract attributes
 - **`verge_tests/`** — external Verus integration tests that import `verge` like a downstream crate
+
+The `verge` crate enables its `std` feature by default. Its `alloc` feature enables allocation-backed
+APIs without enabling the standard library, and disabling both features leaves the `core`-compatible
+specifications and proofs. The `std` feature implies `alloc` and forwards the matching feature to
+`vstd`; the `alloc` feature likewise forwards `vstd/alloc`.
 
 ## Modules
 
@@ -13,18 +18,18 @@ The workspace has three crates:
 |--------|--------|
 | `prelude` | Re-export surface for commonly used Verge traits, specs, and lemmas |
 | `clone` | Verified clone/copy traits, clone-ban markers, and structural clone invariants |
-| `cmp` | Verified comparison traits, type-family comparison impls, string comparison specs, and generic lexicographic sequence lemmas |
-| `env` | `std::env`: `Args`, `Vars`, environment variables |
+| `cmp` | Verified comparison traits, core type-family comparison impls, allocation-backed pointer/string/vector comparison specs, and generic lexicographic sequence lemmas |
+| `env` | `std::env`: `Args`, `Vars`, environment variables (`std` feature) |
 | `error` | Error semantics tagging (fs, I/O, UTF-8, parse errors) |
 | `func` | Reserved function-contract attribute macro re-exports; no active contract lemmas |
-| `fs` | File system: `File`, `ReadDir`, `DirEntry`, path, metadata |
-| `io` | I/O traits and impls: `Read`, `Write`, `BufReader`, stdio |
+| `fs` | File system: `File`, `ReadDir`, `DirEntry`, path, metadata (`std` feature) |
+| `io` | I/O traits and impls: `Read`, `Write`, `BufReader`, stdio (`std` feature) |
 | `iter` | Iterator operations and wrapper iterators not yet specified by `vstd`, plus sealed `VergeIteratorSpec::new_dummy` witness construction |
 | `mem` | `forget`, `replace` |
-| `nt` | Number theory: GCD, LCM, Euler's totient, prime factors, and `ISet`-based fold lemmas |
+| `nt` | Number theory: GCD, LCM, Euler's totient, prime factors, and `ISet`-based fold lemmas; executable `totients` requires `alloc` |
 | `seq` | Extended `Seq` specs and sequence lemmas |
 | `set` | Extended `ISet` helpers: Cartesian product and fold lemmas used by `nt` |
-| `str` | String specs: UTF-8, parsing, formatting, iteration, and monomorphic pattern extension methods |
+| `str` | Core string specs for UTF-8, parsing, iteration, and monomorphic pattern extension methods; formatting and owning-`String` specs require `alloc` |
 
 ## Defensive Spec Design
 

@@ -9,14 +9,14 @@ use crate::iter::*;
 use crate::{is_deterministic, is_total};
 use vstd::std_specs::iter::*;
 
-use std::str::{
+use core::str::{
     Bytes, CharIndices, Lines,
     Split, SplitInclusive, SplitTerminator, SplitN,
     RSplit, RSplitTerminator, RSplitN,
     Matches, RMatches, MatchIndices, RMatchIndices,
     SplitWhitespace, SplitAsciiWhitespace,
 };
-use std::str::pattern::{Pattern, Searcher, ReverseSearcher, DoubleEndedSearcher};
+use core::str::pattern::{DoubleEndedSearcher, Pattern, ReverseSearcher, Searcher};
 
 verus! {
 

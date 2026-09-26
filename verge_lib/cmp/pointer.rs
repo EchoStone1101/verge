@@ -3,7 +3,8 @@
 use super::*;
 use core::alloc::Allocator;
 use core::marker::MetaSized;
-use std::rc::Rc;
+use alloc::boxed::Box;
+use alloc::rc::Rc;
 
 verus! {
 

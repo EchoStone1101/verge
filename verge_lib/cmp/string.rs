@@ -12,7 +12,7 @@ use crate::str::BytesView;
 use vstd::std_specs::cmp::*;
 
 use core::cmp::{Eq, Ord, Ordering, PartialEq, PartialOrd};
-use std::string::String;
+use alloc::string::String;
 
 verus! {
 

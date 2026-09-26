@@ -30,6 +30,11 @@ use vstd::math::{min, max};
 use vstd::{assert_by_contradiction, assert_seqs_equal, calc};
 use vstd::relations::sorted_by;
 
+#[cfg(feature = "alloc")]
+use alloc::vec;
+#[cfg(feature = "alloc")]
+use alloc::vec::Vec;
+
 verus! {
 
 closed spec fn coprime_set(n: nat) -> ISet<nat> {
@@ -1519,6 +1524,7 @@ mod lemma_totients {
 use lemma_totients::pf;
 
 /// This function computes `phi(i)` for `i` in `0..=n`, in executable code.
+#[cfg(feature = "alloc")]
 pub fn totients(n: usize) -> (ret: Vec<usize>)
     requires isize::MAX > n >= 2,
     ensures

@@ -30,24 +30,37 @@ use vstd::std_specs::iter::FromIteratorSpec;
 use crate::seq::*;
 use crate::error::ErrorSpec;
 
-use std::str::{Utf8Error, FromStr};
-use std::slice::SliceIndex;
-use std::ops::{Range, Index, IndexMut};
-use std::rc::Rc;
+use core::ops::{Index, IndexMut, Range};
+use core::slice::SliceIndex;
+use core::str::Utf8Error;
+
+#[cfg(feature = "alloc")]
+use alloc::boxed::Box;
+#[cfg(feature = "alloc")]
+use alloc::rc::Rc;
+#[cfg(feature = "alloc")]
+use alloc::string::String;
+#[cfg(feature = "alloc")]
+use alloc::vec::Vec;
 
 verus! {
 
 pub mod chars;
+#[cfg(feature = "alloc")]
 pub mod fmt;
 pub mod iter;
+#[cfg(feature = "alloc")]
 pub mod string;
 pub mod parse;
 pub mod pattern;
 
+#[cfg(feature = "alloc")]
 pub use crate::cmp::string::*;
 pub use chars::*;
+#[cfg(feature = "alloc")]
 pub use fmt::*;
 pub use iter::*;
+#[cfg(feature = "alloc")]
 pub use string::*;
 pub use parse::*;
 pub use pattern::*;
@@ -107,6 +120,7 @@ impl BytesView for Seq<char> {
 pub broadcast group group_str_axioms {
     group_str_view,
     group_str_traits,
+    #[cfg(feature = "alloc")]
     group_str_ordering,
 }
 
@@ -133,8 +147,11 @@ pub broadcast group group_str_traits {
     lemma_str_range_index_requires,
     lemma_str_range_index_ensures,
     lemma_str_range_index_mut_ensures,
+    #[cfg(feature = "alloc")]
     lemma_boxed_str_from_iter_char,
+    #[cfg(feature = "alloc")]
     lemma_boxed_str_from_iter_ref_char,
+    #[cfg(feature = "alloc")]
     lemma_boxed_str_from_iter_str,
 }
 
@@ -518,7 +535,9 @@ pub assume_specification[ str::trim_end ](s: &str) -> (ret: &str)
 ;
 
 /// Enables `str::parse`.
-pub assume_specification<F: FromStr> [ str::parse ](s: &str) -> (ret: Result<F, <F as FromStr>::Err>)
+pub assume_specification<F: core::str::FromStr> [ str::parse ](
+    s: &str,
+) -> (ret: Result<F, <F as core::str::FromStr>::Err>)
     ensures
         ret.is_ok() ==> <F as FromStrSpec>::from_str_ok_ensures(s@, ret->Ok_0),
         ret.is_err() ==> <F as FromStrSpec>::from_str_err_ensures(s@, ret->Err_0),
@@ -526,6 +545,7 @@ pub assume_specification<F: FromStr> [ str::parse ](s: &str) -> (ret: Result<F, 
 ;
 
 /// Enable `str::to_ascii_lowercase`.
+#[cfg(feature = "alloc")]
 pub assume_specification [ str::to_ascii_lowercase ] (s: &str) -> (ret: String)
     ensures
         ret@ =~= Seq::<char>::new(
@@ -533,6 +553,7 @@ pub assume_specification [ str::to_ascii_lowercase ] (s: &str) -> (ret: String)
 ;
 
 /// Enable `str::to_ascii_uppercase`.
+#[cfg(feature = "alloc")]
 pub assume_specification [ str::to_ascii_uppercase ] (s: &str) -> (ret: String)
     ensures
         ret@ =~= Seq::<char>::new(
@@ -587,6 +608,7 @@ pub assume_specification [ str::trim_ascii ] (s: &str) -> (ret: &str)
 ;
 
 /// Enable `str::repeat`.
+#[cfg(feature = "alloc")]
 pub assume_specification [ str::repeat ] (s: &str, n: usize) -> (ret: String)
     requires
         s@.as_bytes().len() * n <= usize::MAX,
@@ -595,6 +617,7 @@ pub assume_specification [ str::repeat ] (s: &str, n: usize) -> (ret: String)
 ;
 
 /// Enable `Box<str>::into_boxed_bytes`.
+#[cfg(feature = "alloc")]
 pub assume_specification [ str::into_boxed_bytes ] (s: Box<str>) -> (ret: Box<[u8]>)
     ensures 
         ret@ == s@.as_bytes(),
@@ -602,6 +625,7 @@ pub assume_specification [ str::into_boxed_bytes ] (s: Box<str>) -> (ret: Box<[u
 ;
 
 /// Enable `Box<str>::into_string`.
+#[cfg(feature = "alloc")]
 pub assume_specification [ str::into_string ] (s: Box<str>) -> (ret: String)
     ensures 
         ret@ == s@,
@@ -658,6 +682,7 @@ pub assume_specification [ <str as AsRef<str>>::as_ref ] (s: &str) -> (ret: &str
 ;
 
 /// Enable `<String as AsMut<str>>::as_mut`.
+#[cfg(feature = "alloc")]
 pub assume_specification [ <String as AsMut<str>>::as_mut ] (s: &mut String) -> (ret: &mut str)
     ensures 
         ret@ == old(s)@,
@@ -674,24 +699,28 @@ pub assume_specification [ <str as AsMut<str>>::as_mut ] (s: &mut str) -> (ret: 
 ;
 
 /// Enable `<Rc<str> as From<&str>>::from`.
+#[cfg(feature = "alloc")]
 pub assume_specification<'_0> [ <Rc<str> as From<&str>>::from ] (s: &str) -> (ret: Rc<str>)
     ensures 
         ret@ == s@,
 ;
 
 /// Enable `<String as From<&str>>::from`.
+#[cfg(feature = "alloc")]
 pub assume_specification<'_0> [ <String as From<&str>>::from ] (s: &str) -> (ret: String)
     ensures 
         ret@ == s@,
 ;
 
 /// Enable `<Vec<u8> as From<&str>>::from`.
+#[cfg(feature = "alloc")]
 pub assume_specification<'_0> [ <Vec<u8> as From<&str>>::from ] (s: &str) -> (ret: Vec<u8>)
     ensures 
         ret@ == s@.as_bytes(),
 ;
 
 /// Enable `<Box<str> as From<String>>::from`.
+#[cfg(feature = "alloc")]
 pub assume_specification [ <Box<str> as From<String>>::from ] (s: String) -> (ret: Box<str>)
     ensures 
         ret@ == s@,
@@ -700,11 +729,13 @@ pub assume_specification [ <Box<str> as From<String>>::from ] (s: String) -> (re
 /// Enable `<Box<str> as FromIterator<char>>::from_iter`. 
 ///
 /// The post-condition is implicit here (`FromIteratorSpec::from_iter_ensures`).
+#[cfg(feature = "alloc")]
 pub assume_specification<T> [ <Box<str> as FromIterator<char>>::from_iter ] (iter: T) -> (ret: Box<str>)
     where
         T: IntoIterator<Item = char>, 
 ;
 // Proof that links `from_iter_ensures` with the actual spec.
+#[cfg(feature = "alloc")]
 pub broadcast axiom fn lemma_boxed_str_from_iter_char(iter: Seq<char>, s: Box<str>)
     requires
         #[trigger] <Box<str> as FromIteratorSpec<char>>::from_iter_ensures(iter, s),
@@ -715,11 +746,13 @@ pub broadcast axiom fn lemma_boxed_str_from_iter_char(iter: Seq<char>, s: Box<st
 /// Enable `<Box<str> as FromIterator<&'a char>>::from_iter`. 
 ///
 /// The post-condition is implicit here (`FromIteratorSpec::from_iter_ensures`).
+#[cfg(feature = "alloc")]
 pub assume_specification<'a, T> [ <Box<str> as FromIterator<&'a char>>::from_iter ] (iter: T) -> (ret: Box<str>)
     where
         T: IntoIterator<Item = &'a char>, 
 ;
 // Proof that links `from_iter_ensures` with the actual spec.
+#[cfg(feature = "alloc")]
 pub broadcast axiom fn lemma_boxed_str_from_iter_ref_char<'a>(iter: Seq<&'a char>, s: Box<str>)
     requires
         #[trigger] <Box<str> as FromIteratorSpec<&'a char>>::from_iter_ensures(iter, s),
@@ -730,11 +763,13 @@ pub broadcast axiom fn lemma_boxed_str_from_iter_ref_char<'a>(iter: Seq<&'a char
 /// Enable `<Box<str> as FromIterator<&'a str>>::from_iter`. 
 ///
 /// The post-condition is implicit here (`FromIteratorSpec::from_iter_ensures`).
+#[cfg(feature = "alloc")]
 pub assume_specification<'a, T> [ <Box<str> as FromIterator<&'a str>>::from_iter ] (iter: T) -> (ret: Box<str>)
     where
         T: IntoIterator<Item = &'a str>, 
 ;
 // Proof that links `from_iter_ensures` with the actual spec.
+#[cfg(feature = "alloc")]
 pub broadcast axiom fn lemma_boxed_str_from_iter_str<'a>(iter: Seq<&'a str>, s: Box<str>)
     requires
         #[trigger] <Box<str> as FromIteratorSpec<&'a str>>::from_iter_ensures(iter, s),

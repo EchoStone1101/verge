@@ -8,11 +8,14 @@ use vstd::std_specs::result::{spec_unwrap_err, spec_unwrap};
 use vstd::std_specs::cmp::PartialEqSpec;
 use vstd::prelude::Integer;
 use vstd::assert_by_contradiction;
-pub use std::str::ParseBoolError;
-pub use std::char::ParseCharError;
-pub use std::num::{ParseIntError, IntErrorKind};
-use std::str::FromStr;
-use std::fmt::Debug;
+pub use core::char::ParseCharError;
+pub use core::num::{IntErrorKind, ParseIntError};
+pub use core::str::ParseBoolError;
+use core::fmt::Debug;
+use core::str::FromStr;
+
+#[cfg(feature = "alloc")]
+use alloc::string::{String, ToString};
 
 // XXX: Unfortunately, `vstd::string` currently has a separate `String::from_str`
 // defined via extension traits, which when `FromStr` is also in scope causes ambiguity and
@@ -311,6 +314,7 @@ impl_from_str_unsigned_int!(u8, u16, u32, u64, u128, usize);
 /// Note that this definition uses strict `spec`-mode equality. As a result, it is 
 /// generally only applicable to simple `Copy` types. For instance, `String` is not `FromToStr`
 /// because the round-trip creates a new `String` which is not `spec`-mode equal to the old `String`.
+#[cfg(feature = "alloc")]
 pub trait FromToStr: ToString + FromStr {
     proof fn lemma_round_tripping(t: Self)
         ensures
@@ -321,6 +325,7 @@ pub trait FromToStr: ToString + FromStr {
     ;
 }
 
+#[cfg(feature = "alloc")]
 impl FromToStr for bool {
     proof fn lemma_round_tripping(t: bool) {
         broadcast use crate::str::fmt::lemma_bool_to_string;
@@ -343,6 +348,7 @@ impl FromToStr for bool {
     }
 }
 
+#[cfg(feature = "alloc")]
 impl FromToStr for char {
     proof fn lemma_round_tripping(t: char) {
         broadcast use crate::str::fmt::lemma_char_to_string;
@@ -395,9 +401,12 @@ macro_rules! proof_for_unsigned_int {
     }
 }
 
+#[cfg(feature = "alloc")]
 proof_for_signed_int!(i8, i16, i32, i64, i128, isize);
+#[cfg(feature = "alloc")]
 proof_for_unsigned_int!(u8, u16, u32, u64, u128, usize);
 
+#[cfg(feature = "alloc")]
 mod int_proofs {
     use super::*;
     use crate::str::fmt::{spec_int_to_str, spec_int_to_str_rec};

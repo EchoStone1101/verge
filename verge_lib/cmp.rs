@@ -26,26 +26,34 @@ mod internal;
 pub mod array;
 pub mod num;
 pub mod option;
+#[cfg(feature = "alloc")]
 pub mod pointer;
 pub mod reference;
 pub mod result;
 pub mod slice;
+#[cfg(feature = "alloc")]
 pub mod string;
 pub mod tuple;
+#[cfg(feature = "alloc")]
 pub mod vec;
+#[cfg(feature = "alloc")]
 pub mod vec_deque;
 
 pub use lexico::*;
 pub use array::*;
 pub use num::*;
 pub use option::*;
+#[cfg(feature = "alloc")]
 pub use pointer::*;
 pub use reference::*;
 pub use result::*;
 pub use slice::*;
+#[cfg(feature = "alloc")]
 pub use string::*;
 pub use tuple::*;
+#[cfg(feature = "alloc")]
 pub use vec::*;
+#[cfg(feature = "alloc")]
 pub use vec_deque::*;
 
 /// A verified `PartialEq` that requires proofs of symmetry and transitivity

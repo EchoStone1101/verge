@@ -1,7 +1,7 @@
 //! Specifications and lemmas for `std::String`.
 
 use super::*;
-pub use std::string::FromUtf8Error;
+pub use alloc::string::FromUtf8Error;
 
 verus! {
 

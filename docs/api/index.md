@@ -18,6 +18,12 @@ private `exec fn`s that use the public Verge APIs to specify and prove propertie
 (automatically checked by Verus). These tests also double as examples, showing how the Verge
 APIs can be used from a downstream crate.
 
+# Feature Flags
+`std` is enabled by default and exposes operating-system APIs such as environment access,
+filesystems, and I/O. `alloc` exposes allocation-backed APIs such as owning pointers,
+`String`, and collection specifications without enabling the standard library. With both
+features disabled, Verge provides only its `core`-compatible specifications and proofs.
+
 
 ## Traits
 
@@ -36,7 +42,7 @@ pub(crate) trait Sealed {}
 Enable the `AsRef` trait.
 
 ```rust
-pub trait ExAsRef<T: std::marker::PointeeSized>: std::marker::PointeeSized
+pub trait ExAsRef<T: PointeeSized>: PointeeSized
 ```
 
 
@@ -45,7 +51,7 @@ pub trait ExAsRef<T: std::marker::PointeeSized>: std::marker::PointeeSized
 Enable the `AsMut` trait.
 
 ```rust
-pub trait ExAsMut<T: std::marker::PointeeSized>: std::marker::PointeeSized
+pub trait ExAsMut<T: PointeeSized>: PointeeSized
 ```
 
 

@@ -28,6 +28,7 @@ verus_prettyplease = { path = "verus-release-latest/dependencies/prettyplease" }
 
 [workspace.lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = [
+  'cfg(feature, values("alloc", "std", "func_assume_lemmas"))',
   'cfg(verus_keep_ghost)',
   'cfg(verus_verify_core)',
   'cfg(verus_keep_ghost_body)',

@@ -15,6 +15,12 @@
 //! private `exec fn`s that use the public Verge APIs to specify and prove properties
 //! (automatically checked by Verus). These tests also double as examples, showing how the Verge
 //! APIs can be used from a downstream crate.
+//!
+//! # Feature Flags
+//! `std` is enabled by default and exposes operating-system APIs such as environment access,
+//! filesystems, and I/O. `alloc` exposes allocation-backed APIs such as owning pointers,
+//! `String`, and collection specifications without enabling the standard library. With both
+//! features disabled, Verge provides only its `core`-compatible specifications and proofs.
 
 #![allow(incomplete_features)]
 #![allow(unused_parens)]
@@ -24,21 +30,23 @@
 #![allow(unused_attributes)]
 #![allow(private_bounds)]
 #![allow(rustdoc::invalid_rust_codeblocks)]
-#![feature(allocator_api)]
+#![cfg_attr(not(feature = "std"), no_std)]
+#![cfg_attr(feature = "alloc", feature(allocator_api))]
 #![feature(sized_hierarchy)]
 #![feature(pattern)]
 #![feature(specialization)]
 #![feature(slice_index_methods)]
 
-#[cfg(not(unix))]
+#[cfg(all(feature = "std", not(unix)))]
 compile_error!("Verge is a Unix-only library.");
+
+#[cfg(feature = "alloc")]
+extern crate alloc;
 
 use vstd::prelude::*;
 use vstd::std_specs::core::IndexSpec;
 
-use core::alloc::Allocator;
-use std::rc::Rc;
-use std::marker::Tuple;
+use core::marker::{PointeeSized, Tuple};
 
 pub mod prelude;
 
@@ -65,10 +73,13 @@ pub(crate) trait Sealed {}
 
 pub mod clone;
 pub mod cmp;
+#[cfg(feature = "std")]
 pub mod env;
 pub mod error;
 pub mod func;
+#[cfg(feature = "std")]
 pub mod fs;
+#[cfg(feature = "std")]
 pub mod io;
 pub mod iter;
 pub mod mem;
@@ -86,14 +97,14 @@ pub broadcast group group_verge_lemmas {
 
 /// Enable the `AsRef` trait.
 #[verifier::external_trait_specification]
-pub trait ExAsRef<T: std::marker::PointeeSized>: std::marker::PointeeSized {
-    type ExternalTraitSpecificationFor: std::convert::AsRef<T>;
+pub trait ExAsRef<T: PointeeSized>: PointeeSized {
+    type ExternalTraitSpecificationFor: core::convert::AsRef<T>;
 }
 
 /// Enable the `AsMut` trait.
 #[verifier::external_trait_specification]
-pub trait ExAsMut<T: std::marker::PointeeSized>: std::marker::PointeeSized {
-    type ExternalTraitSpecificationFor: std::convert::AsMut<T>;
+pub trait ExAsMut<T: PointeeSized>: PointeeSized {
+    type ExternalTraitSpecificationFor: core::convert::AsMut<T>;
 }
 
 /// The `VergeView` trait adds the `view` method to a type that otherwise 
