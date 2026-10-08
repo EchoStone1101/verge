@@ -447,6 +447,17 @@ pub proof fn lemma_prime_factors_disjoint_iff_coprime(a: nat, b: nat)
 ```
 
 
+### `factorization_fold_fn`
+
+Builds the multiplication step used by prime-factorization folds.
+
+```rust
+pub(crate) open spec fn factorization_fold_fn(n: nat, g: spec_fn(nat) -> nat) -> spec_fn(nat, nat) -> nat {
+    |prod: nat, p: nat| prod * g(pow(p as int, vp(n, p)) as nat)
+    }
+```
+
+
 ### `lemma_factorization_induct`
 
 Proof of induction over factorization of `n`.

@@ -936,6 +936,11 @@ pub proof fn lemma_prime_factors_disjoint_iff_coprime(a: nat, b: nat)
     }
 }
 
+/// Builds the multiplication step used by prime-factorization folds.
+pub(crate) open spec fn factorization_fold_fn(n: nat, g: spec_fn(nat) -> nat) -> spec_fn(nat, nat) -> nat {
+    |prod: nat, p: nat| prod * g(pow(p as int, vp(n, p)) as nat)
+}
+
 /// Proof of induction over factorization of `n`. 
 /// Specifically, if `g(a * b) == g(a) * g(b)` when `a` and `b` are coprime, then
 /// `g(n) = prime_factors(n).fold(g(1), x g(pow(p, vp(n, p))))`. 
@@ -947,7 +952,8 @@ pub proof fn lemma_factorization_induct(n: nat, g: spec_fn(nat) -> nat)
         g(n) == prime_factors(n).fold(g(1), |prod: nat, p: nat| prod * g((pow(p as int, vp(n, p)) as nat))),
     decreases n,
 {
-    let f = |prod: nat, p: nat| prod * g((pow(p as int, vp(n, p)) as nat));
+    let f = factorization_fold_fn(n, g);
+    assert(f == |prod: nat, p: nat| prod * g((pow(p as int, vp(n, p)) as nat)));
     lemma_factorization_fun_comm(n, g);
 
     if n == 1 {
@@ -970,7 +976,7 @@ pub proof fn lemma_factorization_induct(n: nat, g: spec_fn(nat) -> nat)
 
         // ..induction step
         let n1 = n / p_to_e;
-        let f1 = |prod: nat, p: nat| prod * g((pow(p as int, vp(n1, p)) as nat));
+        let f1 = factorization_fold_fn(n1, g);
         assert(n == p_to_e * n1 + 0) by { lemma_fundamental_div_mod(n as int, p_to_e as int); }
         assert(0 < n1 < n) by {
             lemma_div_non_zero(n as int, p_to_e as int);
@@ -1067,12 +1073,9 @@ pub proof fn lemma_factorization_induct(n: nat, g: spec_fn(nat) -> nat)
 proof fn lemma_factorization_fun_comm(n: nat, g: spec_fn(nat) -> nat)
     requires n > 0,
     ensures
-        ({
-            let f = |prod: nat, p: nat| prod * g((pow(p as int, vp(n, p)) as nat));
-            is_fun_commutative(f)
-        })
+        is_fun_commutative(factorization_fold_fn(n, g)),
 {
-    let f = |prod: nat, p: nat| prod * g((pow(p as int, vp(n, p)) as nat));
+    let f = factorization_fold_fn(n, g);
     assert forall |a1: nat, a2: nat, b: nat| #[trigger] f(f(b, a2), a1) == f(f(b, a1), a2) 
     by {
         let g1 = g(pow(a1 as int, vp(n, a1)) as nat);
@@ -1100,14 +1103,14 @@ proof fn lemma_factorization_fun_fold(n: nat, p: nat, n1: nat, ps: ISet<nat>, g:
         ps.subset_of(prime_factors(n1)),
     ensures
         ({
-            let f = |prod: nat, p: nat| prod * g((pow(p as int, vp(n, p)) as nat));
-            let f1 = |prod: nat, p: nat| prod * g((pow(p as int, vp(n1, p)) as nat));
+            let f = factorization_fold_fn(n, g);
+            let f1 = factorization_fold_fn(n1, g);
             ps.fold(g(1), f1) == ps.fold(g(1), f)
         })
     decreases ps.len(),
 {
-    let f = |prod: nat, p: nat| prod * g((pow(p as int, vp(n, p)) as nat));
-    let f1 = |prod: nat, p: nat| prod * g((pow(p as int, vp(n1, p)) as nat));
+    let f = factorization_fold_fn(n, g);
+    let f1 = factorization_fold_fn(n1, g);
     lemma_factorization_fun_comm(n, g);
     lemma_factorization_fun_comm(n1, g);
     
@@ -1187,11 +1190,8 @@ pub proof fn lemma_factorization(n: nat)
     lemma_factorization_induct(n, id);
     assert(id(1) == 1);
 
-    let fold_fn = |g: spec_fn(nat) -> nat| {
-        |prod: nat, p: nat| prod * g((pow(p as int, vp(n, p)) as nat))
-    };
     let trivial_fn = |prod: nat, p: nat| prod * (pow(p as int, vp(n, p)) as nat);
-    assert(fold_fn(id) == trivial_fn);
+    assert(factorization_fold_fn(n, id) == trivial_fn);
 }
 
 } // verus!

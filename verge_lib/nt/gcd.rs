@@ -245,15 +245,21 @@ pub proof fn lemma_gcd_mul(a: nat, b: nat, c: nat)
     requires a > 0 && b > 0 && c > 0,
     ensures gcd(a * c, b * c) == gcd(a, b) * c,
 {
-    assert(a * c > 0 && b * c > 0) by { broadcast use group_mul_properties; }
+    assert(a * c > 0 && b * c > 0) by {
+        lemma_mul_strictly_positive(a as int, c as int);
+        lemma_mul_strictly_positive(b as int, c as int);
+    }
     axiom_gcd_properties(a * c, b * c);
     axiom_gcd_properties(a, b);
 
     assert(is_factor_of(gcd(a * c, b * c), c)) by {
         let pred = |n: nat| is_factor_of(n, c);
-        broadcast use { lemma_mod_multiples_basic, group_mul_properties };
-        assert(pred(a * c));
-        assert(pred(b * c));
+        assert(pred(a * c)) by {
+            lemma_mod_multiples_basic(a as int, c as int);
+        }
+        assert(pred(b * c)) by {
+            lemma_mod_multiples_basic(b as int, c as int);
+        }
         assert forall|a0: nat, b0: nat, x: int, y: int| pred(a0) && pred(b0) && a0 * x + b0 * y >= 0 
         implies #[trigger] pred((a0 * x + b0 * y) as nat)
         by { lemma_is_factor_lincomb(a0, x, b0, y, c); }
@@ -270,7 +276,16 @@ pub proof fn lemma_gcd_mul(a: nat, b: nat, c: nat)
 
     assert(k == gcd(a, b)) by { 
         assert(k * c == gcd(a, b) * c);
-        broadcast use group_mul_properties;
+        assert(k <= gcd(a, b)) by {
+            assert_by_contradiction!(k <= gcd(a, b), {
+                lemma_mul_strict_inequality(gcd(a, b) as int, k as int, c as int);
+            });
+        }
+        assert(gcd(a, b) <= k) by {
+            assert_by_contradiction!(gcd(a, b) <= k, {
+                lemma_mul_strict_inequality(k as int, gcd(a, b) as int, c as int);
+            });
+        }
     }
 }
 

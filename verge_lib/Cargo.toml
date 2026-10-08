@@ -18,7 +18,7 @@ std = ["alloc", "vstd/std"]
 func_assume_lemmas = ["verge_macros/func_assume_lemmas"]
 
 [dependencies]
-vstd = { version = "0.0.0-2026-09-20-0158", default-features = false }
+vstd = { version = "0.0.0-2026-10-04-0306", default-features = false }
 verus_builtin = "0.0.0-2026-09-16-0054"
 verus_builtin_macros = "0.0.0-2026-09-20-0158"
 verge_macros = { path = "../verge_macros" }

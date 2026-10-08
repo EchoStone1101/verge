@@ -64,6 +64,10 @@ assumption variants; it is not enabled by `verge_tests` today.
 
 **Opacity:** `#[verifier::opaque]` + `reveal(...)` is used to control when spec functions unfold.
 
+**Higher-order spec functions:** When proofs need the same `SpecFn` value in multiple contracts or
+recursive calls, define and reuse a named transparent spec-function constructor instead of repeating
+an equivalent lambda. This keeps source-typed closure identity stable across higher-order proof steps.
+
 **Panic-bearing std APIs:** When Verge turns panicking string APIs into preconditioned calls, the preconditions should only exclude actual panic cases. For example, `String::truncate` accepts either a valid character boundary or a `new_len` past the end, matching Rust's no-op behavior for the latter.
 
 **File system model:** Uses epochs to model external interference — specs are parameterized by an `Fs` struct tracking epoch, operation history, and read_dir count.

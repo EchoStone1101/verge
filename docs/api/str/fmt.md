@@ -3,66 +3,50 @@
 Specifications and lemmas for formatting types into strings.
 
 ## `Display` and `Debug` support
-`vstd` provides callability specifications for Rust's `format!` and `format_args!` macros.
-Built-in formatting types can be used directly; custom `Display` and `Debug` types must also
-implement the corresponding `vstd::std_specs::fmt::*SpecImpl` client to discharge the
-formatter precondition. The resulting characters remain deliberately uninterpreted, and
-formatter-writing operations remain external. Verge therefore continues to provide exact
-`ToString` models for the cases documented below.
 
-There are two supported paths:
+Currently. `vstd::std_specs::fmt` provides callability specifications for Rust's
+`format!` and `format_args!` macros.
 
-1. **Exact, verified output:** implement `ToStringSpecImpl` and `ToString` for the custom
-   type. The implementation can construct the result with verified string operations, and
-   callers can reason about the returned characters.
-2. **Rust formatting interoperability:** implement the relevant vstd `*SpecImpl` client so
-   `format!`/`format_args!` can be used. This only proves that the formatter arguments satisfy
-   their formatting preconditions; it does not specify the returned text. Do not use this path
-   when an exact formatting result is required.
+However, there remain gaps for fully specifying the results of the formatting operation:
+- Specifying the formatting traits (e.g., `Display`, `Binary`) relies on
+  modeling `fmt::Formatter` and its methods, which are not done yet
+- Specifying the format string relies on modeling `fmt::Arguments` and parsing
+  at verification time, which does not have a simple solution right now
 
-For example, an exact custom formatter can be written without an external body:
-
-```text
-use std::string::ToString;
-use verge::str::fmt::ToStringSpecImpl;
-use vstd::prelude::*;
-
-verus! {
-struct Status { ok: bool }
-
-impl ToStringSpecImpl for Status {
-    open spec fn to_string_ensures(&self, s: String) -> bool {
-        if self.ok { s@ =~= seq!['O', 'K'] } else { s@ =~= seq!['E', 'R', 'R'] }
-    }
-}
-
-impl ToString for Status {
-    fn to_string(&self) -> (s: String)
-        ensures self.ok ==> s@ =~= seq!['O', 'K'],
-                !self.ok ==> s@ =~= seq!['E', 'R', 'R'],
-    {
-        proof { reveal_strlit("OK"); reveal_strlit("ERR"); }
-        if self.ok { String::from_str("OK") } else { String::from_str("ERR") }
-    }
-}
-}
+As a result, all standard format traits and methods/macros are under-specified
+w.r.t. to the result. That is, Verus recognizes:
+```rust
+format!("{}, {:?}", 42i8, vec![32u16]);
 ```
+but it is currently not possible to prove anything about the results, even the most
+obvious facts like `format!("abc")@ == "abc"@`. Further, it is impossible to implement
+formatting traits on custom types without using external code.
 
-A custom `Display` implementation can additionally implement
-`vstd::std_specs::fmt::DisplaySpecImpl` to make `format!` callable, but the exact result should
-still be exposed through a verified `ToString` specification until vstd models formatter output.
+Until the aforementioned gaps are somehow closed, Verge's formatting specs remain
+distinctively useful for reasoning about the formatting results and also verifying
+custom format implementation.
+It is advised that users stick to Verge's `fmt` specs until further progress in vstd.
 
-That is, Verge allows for:
+In summary, here are the current YES-and-NOs regarding the formatting operation:
+**YES**:
 - using `#[derive(Debug)]` to introduce new `Debug` types
-- formatting built-in values with `format!`, or custom `Debug`/`Display` values after adding
-  the corresponding vstd formatting `SpecImpl`, where the resulting text is left uninterpreted
-- formatting `Debug` types via the `debug_format()` function in Verge, where the result is
-  left uninterpreted
-- implementing `ToString` for custom types
-- formatting `Display` types (by calling `to_string()`), where the result
+- (vstd) formatting built-in values with `format!`, or custom `Debug`/`Display` values after adding
+  the corresponding vstd formatting `SpecImpl` (though the resulting text is left uninterpreted)
+- (Verge) formatting `Display` values (by calling `to_string()`), where the result
   is fully interpreted for a selection of types (via `to_string_from_display_ensures()`);
   `Display` types not in that list can still be formatted, but the result
   (`to_string_from_display_ensures`) is left uninterpreted
+- (Verge) implementing `ToString` for custom types, without using `#[verifier::external_body]`;
+  the resulting text is also fully interpreted by `ToStringSpecImpl`
+**NO**:
+- Implementing `Debug`, `Display`, or other formatting traits manually without
+  `#[verifier::external_body]`
+- Reasoning about the result of `format!`, `format_args!`, or `alloc::fmt::format`
+- Specifically, bridging between vstd and Verge specs, e.g.,
+  `assert(format!({:?}, v)@ == debug_format(v)@)`
+- Reasoning about the result of `to_string()` on types that has a blanket `ToString`
+  implementation from `Display`, but not in Verge's modeled list of types;
+  this can include a few minor types from `std` or types from third-party crates
 
 
 ## Traits
@@ -75,8 +59,7 @@ Specification extension for `ToString` implementations.
 Implement `ToStringSpecImpl` for custom `ToString` types to define the
 postcondition of `to_string()`. This complements vstd's blanket
 `Display`-based spec and supports manual `ToString` impls that do not go
-through `Display`. This is the recommended path when callers need to reason
-about the exact returned characters without using an external body.
+through `Display`.
 
 ```rust
 pub trait ExToString
@@ -105,7 +88,7 @@ fn to_string(&self) -> (s: String)
 Helper trait for integer types that can be casted into `int` via `as`.
 
 ```rust
-pub trait AsInt: vstd::prelude::Integer + std::fmt::Display
+pub trait AsInt: vstd::prelude::Integer + core::fmt::Display
 ```
 
 

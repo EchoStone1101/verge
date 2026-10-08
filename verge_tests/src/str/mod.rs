@@ -35,6 +35,7 @@ fn test_string_literal() -> (ret: String)
 
 /// Fresh downstream smoke test for `String::insert_str`.
 #[verifier::spinoff_prover]
+#[verifier::rlimit(20)]
 fn test_string_insert_str() -> (ret: String)
     ensures ret@ =~= "abcd"@,
 {
@@ -94,6 +95,7 @@ fn test_utf8() {
 
 /// Migrated from Rust core/std ASCII trim examples and core ASCII whitespace coverage.
 /// Port status: partial; full upstream semantics were attempted, with unsupported exact cases deferred via `ISSUE TODO(Verge):` notes below.
+#[verifier::spinoff_prover]
 #[verifier::rlimit(20)]
 fn test_trim_ascii() {
     broadcast use group_str_axioms;

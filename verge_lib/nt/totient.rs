@@ -10,7 +10,7 @@ use super::{
     lemma_prime_factor_exists, lemma_prime_factors_bound, lemma_prime_factors_one, 
     lemma_prime_factors_prime, lemma_prime_factors_prime_pow,
     lemma_prime_factors_disjoint_iff_coprime, lemma_bezout_identity_ext, 
-    lemma_factorization, lemma_factorization_induct, lemma_factorization_fun_comm,
+    factorization_fold_fn, lemma_factorization, lemma_factorization_induct, lemma_factorization_fun_comm,
 };
 use crate::set::cart::{
     cart, lemma_cart_len, lemma_cart_intersect,
@@ -685,21 +685,20 @@ pub proof fn lemma_totient_factorization(n: nat)
         assert(f2 == |prod: nat, n: nat| prod * g2(n));
     }
 
-    let fold_fn = |g: spec_fn(nat) -> nat| {
-        |prod: nat, p: nat| prod * g(pow(p as int, vp(n, p)) as nat)
-    };
     let tot = |x: nat| totient(x);
     let tot2 = |x: nat| x * prime_factors(x).fold(1, f1) / prime_factors(x).fold(1, f2);
+    let fold_tot = factorization_fold_fn(n, tot);
+    let fold_tot2 = factorization_fold_fn(n, tot2);
 
     assert forall|prod: nat, p: nat| prime_factors(n).contains(p) 
-    implies #[trigger] fold_fn(tot)(prod, p) == fold_fn(tot2)(prod, p)
+    implies #[trigger] fold_tot(prod, p) == fold_tot2(prod, p)
     by {
         let e = vp(n, p);
         let x = pow(p as int, e) as nat;
         axiom_vp_properties(n, p);
         calc!{
             (==)
-            fold_fn(tot)(prod, p); {}
+            fold_tot(prod, p); {}
             prod * totient(x); {
                 calc!{
                     (==)
@@ -708,6 +707,7 @@ pub proof fn lemma_totient_factorization(n: nat)
                         lemma_pow_positive(p as int, (e - 1) as nat);
                     }
                     (p - 1) * pow(p as int, (e - 1) as nat); {
+                        assert(0 <= p as int);
                         lemma_div_by_multiple((p - 1) * pow(p as int, (e - 1) as nat), p as int);
                     }
                     ((p - 1) * pow(p as int, (e - 1) as nat) * p) / p as int; {
@@ -740,7 +740,7 @@ pub proof fn lemma_totient_factorization(n: nat)
                 }
             }
             prod * (x * prime_factors(x).fold(1, f1) / prime_factors(x).fold(1, f2)); {}
-            fold_fn(tot2)(prod, p);
+            fold_tot2(prod, p);
         }
     }
 
@@ -753,13 +753,13 @@ pub proof fn lemma_totient_factorization(n: nat)
             lemma_factorization_induct(n, tot);
             assert(tot(1) == 1) by { lemma_totient_one(); };
         }
-        prime_factors(n).fold(1, fold_fn(tot)); {
+        prime_factors(n).fold(1, fold_tot); {
             lemma_prime_factors_bound(n);
             lemma_factorization_fun_comm(n, tot);
             lemma_factorization_fun_comm(n, tot2);
-            lemma_fold_fn_eq(prime_factors(n), 1, fold_fn(tot), fold_fn(tot2));
+            lemma_fold_fn_eq(prime_factors(n), 1, fold_tot, fold_tot2);
         }
-        prime_factors(n).fold(1, fold_fn(tot2)); {
+        prime_factors(n).fold(1, fold_tot2); {
             assert forall|a: nat, b: nat| #[trigger] is_coprime(a, b) 
             implies tot2(a * b) == tot2(a) * tot2(b) 
             by { lemma_totient_factorization_tot2(a, b); }

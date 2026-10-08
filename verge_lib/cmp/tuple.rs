@@ -2,7 +2,37 @@
 
 use super::*;
 use core::cmp::{Ord, Ordering, PartialEq, PartialOrd};
-use vstd::math::min;
+
+#[allow(unused_macros)]
+macro_rules! tuple_cmp_transitive {
+    ($a:ident, $b:ident, $c:ident; $idx:tt $T:ident, ) => {
+        $T::lemma_cmp_transitive(&$a.$idx, &$b.$idx, &$c.$idx);
+    };
+    ($a:ident, $b:ident, $c:ident; $idx:tt $T:ident, $($rest_idx:tt $RestT:ident, )+) => {
+        #[verifier::spec] let ab = <$T as vstd::std_specs::cmp::PartialOrdSpec>::partial_cmp_spec(
+            &$a.$idx,
+            &$b.$idx,
+        );
+        #[verifier::spec] let bc = <$T as vstd::std_specs::cmp::PartialOrdSpec>::partial_cmp_spec(
+            &$b.$idx,
+            &$c.$idx,
+        );
+        if vstd::prelude::equal(ab, Some(core::cmp::Ordering::Equal)) {
+            $T::lemma_cmp_eq_consistent(&$a.$idx, &$b.$idx);
+            if vstd::prelude::equal(bc, Some(core::cmp::Ordering::Equal)) {
+                tuple_cmp_transitive!($a, $b, $c; $($rest_idx $RestT, )+);
+            }
+        } else if vstd::prelude::equal(bc, Some(core::cmp::Ordering::Equal)) {
+            super::internal::lemma_cmp_eq_substitute_right(
+                &$a.$idx,
+                &$b.$idx,
+                &$c.$idx,
+            );
+        } else {
+            $T::lemma_cmp_transitive(&$a.$idx, &$b.$idx, &$c.$idx);
+        }
+    };
+}
 
 macro_rules! tuple_cmp_impl {
     () => {
@@ -156,85 +186,7 @@ macro_rules! tuple_cmp_impl {
                 $($T::lemma_cmp_eq_consistent(&b.$idx, &a.$idx); )+
             }
             proof fn lemma_cmp_transitive(a: &Self, b: &Self, c: &Self) {
-                let s_ab: Seq<Option<core::cmp::Ordering>> = seq![$(<$T as vstd::std_specs::cmp::PartialOrdSpec>::partial_cmp_spec(&a.$idx, &b.$idx)),+];
-                let s_bc: Seq<Option<core::cmp::Ordering>> = seq![$(<$T as vstd::std_specs::cmp::PartialOrdSpec>::partial_cmp_spec(&b.$idx, &c.$idx)),+];
-                let s_ac: Seq<Option<core::cmp::Ordering>> = seq![$(<$T as vstd::std_specs::cmp::PartialOrdSpec>::partial_cmp_spec(&a.$idx, &c.$idx)),+];
-                let n = s_ab.len() as int;
-                if <Self as vstd::std_specs::cmp::PartialOrdSpec>::partial_cmp_spec(a, b) == Some(core::cmp::Ordering::Less) {
-                    assert(lexico_is_less(s_ab)) by {
-                        $(if s_ab[$idx as int] != Some(core::cmp::Ordering::Equal) { assert(s_ab[$idx as int] == Some(core::cmp::Ordering::Less)); } else)+ {}
-                    }
-                    assert(lexico_is_less(s_bc)) by {
-                        $(if s_bc[$idx as int] != Some(core::cmp::Ordering::Equal) { assert(s_bc[$idx as int] == Some(core::cmp::Ordering::Less)); } else)+ {}
-                    }
-                    // Per-element substitutivity
-                    assert forall|j: int| 0 <= j < n implies {
-                        &&& (s_ab[j] == Some(core::cmp::Ordering::Equal) && s_bc[j] == Some(core::cmp::Ordering::Equal) ==> s_ac[j] == Some(core::cmp::Ordering::Equal))
-                        &&& (s_ab[j] == Some(core::cmp::Ordering::Less) && s_bc[j] == Some(core::cmp::Ordering::Equal) ==> s_ac[j] == Some(core::cmp::Ordering::Less))
-                        &&& (s_ab[j] == Some(core::cmp::Ordering::Equal) && s_bc[j] == Some(core::cmp::Ordering::Less) ==> s_ac[j] == Some(core::cmp::Ordering::Less))
-                        &&& (s_ab[j] == Some(core::cmp::Ordering::Less) && s_bc[j] == Some(core::cmp::Ordering::Less) ==> s_ac[j] == Some(core::cmp::Ordering::Less))
-                    } by {
-                        $(if j == $idx {
-                            $T::lemma_cmp_eq_consistent(&a.$idx, &b.$idx);
-                            $T::lemma_cmp_eq_consistent(&b.$idx, &c.$idx);
-                            $T::lemma_cmp_dual(&b.$idx, &a.$idx);
-                            $T::lemma_cmp_dual(&c.$idx, &a.$idx);
-                            if <$T as vstd::std_specs::cmp::PartialOrdSpec>::partial_cmp_spec(&a.$idx, &b.$idx) == Some(core::cmp::Ordering::Less)
-                                && <$T as vstd::std_specs::cmp::PartialOrdSpec>::partial_cmp_spec(&b.$idx, &c.$idx) == Some(core::cmp::Ordering::Less) {
-                                $T::lemma_cmp_transitive(&a.$idx, &b.$idx, &c.$idx);
-                            }
-                        } else)+
-                        {}
-                    };
-                    assert(lexico_is_less(s_ac)) by {
-                        let i1 = choose|i: int| 0 <= i < s_ab.len()
-                            && s_ab[i] == Some(core::cmp::Ordering::Less)
-                            && forall|j: int| 0 <= j < i ==> s_ab[j] == Some(core::cmp::Ordering::Equal);
-                        let i2 = choose|i: int| 0 <= i < s_bc.len()
-                            && s_bc[i] == Some(core::cmp::Ordering::Less)
-                            && forall|j: int| 0 <= j < i ==> s_bc[j] == Some(core::cmp::Ordering::Equal);
-                        let k = min(i1, i2);
-                        assert(s_ac[k] == Some(core::cmp::Ordering::Less));
-                        assert forall |j: int| 0 <= j < k implies s_ac[j] == Some(core::cmp::Ordering::Equal) by {}
-                    }
-                } else {
-                    assert(lexico_is_greater(s_ab)) by {
-                        $(if s_ab[$idx as int] != Some(core::cmp::Ordering::Equal) { assert(s_ab[$idx as int] == Some(core::cmp::Ordering::Greater)); } else)+ {}
-                    }
-                    assert(lexico_is_greater(s_bc)) by {
-                        $(if s_bc[$idx as int] != Some(core::cmp::Ordering::Equal) { assert(s_bc[$idx as int] == Some(core::cmp::Ordering::Greater)); } else)+ {}
-                    }
-                    // Per-element substitutivity
-                    assert forall|j: int| 0 <= j < n implies {
-                        &&& (s_ab[j] == Some(core::cmp::Ordering::Equal) && s_bc[j] == Some(core::cmp::Ordering::Equal) ==> s_ac[j] == Some(core::cmp::Ordering::Equal))
-                        &&& (s_ab[j] == Some(core::cmp::Ordering::Greater) && s_bc[j] == Some(core::cmp::Ordering::Equal) ==> s_ac[j] == Some(core::cmp::Ordering::Greater))
-                        &&& (s_ab[j] == Some(core::cmp::Ordering::Equal) && s_bc[j] == Some(core::cmp::Ordering::Greater) ==> s_ac[j] == Some(core::cmp::Ordering::Greater))
-                        &&& (s_ab[j] == Some(core::cmp::Ordering::Greater) && s_bc[j] == Some(core::cmp::Ordering::Greater) ==> s_ac[j] == Some(core::cmp::Ordering::Greater))
-                    } by {
-                        $(if j == $idx as int {
-                            $T::lemma_cmp_eq_consistent(&a.$idx, &b.$idx);
-                            $T::lemma_cmp_eq_consistent(&b.$idx, &c.$idx);
-                            $T::lemma_cmp_dual(&b.$idx, &a.$idx);
-                            $T::lemma_cmp_dual(&c.$idx, &a.$idx);
-                            if <$T as vstd::std_specs::cmp::PartialOrdSpec>::partial_cmp_spec(&a.$idx, &b.$idx) == Some(core::cmp::Ordering::Greater)
-                                && <$T as vstd::std_specs::cmp::PartialOrdSpec>::partial_cmp_spec(&b.$idx, &c.$idx) == Some(core::cmp::Ordering::Greater) {
-                                $T::lemma_cmp_transitive(&a.$idx, &b.$idx, &c.$idx);
-                            }
-                        } else)+
-                        {}
-                    };
-                    assert(lexico_is_greater(s_ac)) by {
-                        let i1 = choose|i: int| 0 <= i < s_ab.len()
-                            && s_ab[i] == Some(core::cmp::Ordering::Greater)
-                            && forall|j: int| 0 <= j < i ==> s_ab[j] == Some(core::cmp::Ordering::Equal);
-                        let i2 = choose|i: int| 0 <= i < s_bc.len()
-                            && s_bc[i] == Some(core::cmp::Ordering::Greater)
-                            && forall|j: int| 0 <= j < i ==> s_bc[j] == Some(core::cmp::Ordering::Equal);
-                        let k = min(i1, i2);
-                        assert(s_ac[k] == Some(core::cmp::Ordering::Greater));
-                        assert forall |j: int| 0 <= j < k implies s_ac[j] == Some(core::cmp::Ordering::Equal) by {}
-                    }
-                }
+                tuple_cmp_transitive!(a, b, c; $($idx $T, )+);
             }
         }
         impl<$($T: OrdVerified),+> OrdVerified for ($($T,)+) {
